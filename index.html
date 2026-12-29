@@ -35,6 +35,7 @@
 <nav id="tabbar" role="tablist">
   <button class="tab active" data-tab="coins" role="tab">Holdings</button>
   <button class="tab" data-tab="ath" role="tab">At ATH</button>
+  <button class="tab" data-tab="allocation" role="tab">Allocation</button>
   <button class="tab" data-tab="moonshot" role="tab">Moonshot Radar</button>
 </nav>
 
@@ -87,6 +88,17 @@
       <button id="moon-search-close" class="icon-btn" aria-label="Close search">✕</button>
     </div>
     <div id="moon-list"></div>
+  </section>
+
+  <section id="panel-allocation" class="panel">
+    <div class="toolbar">
+      <h2 class="section-title">Allocation</h2>
+      <span id="alloc-count" class="muted"></span>
+      <span class="spacer"></span>
+      <button id="btn-alloc-refresh" class="icon-btn" aria-label="Refresh prices" title="Refresh">⟳</button>
+    </div>
+    <div id="alloc-chart"></div>
+    <div id="alloc-list"></div>
   </section>
 </main>
 

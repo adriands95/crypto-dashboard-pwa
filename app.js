@@ -168,8 +168,8 @@ function renderHero(){
   const t = totals();
   const heroValue = $("hero-value"), heroSub = $("hero-sub"), banner = $("ath-banner");
   const refreshedEl = $("last-refreshed");
-  $("hero-logo").hidden = activeTab !== "coins";
-  if (activeTab === "coins" && lastRefreshed){
+  $("hero-logo").hidden = activeTab !== "coins" && activeTab !== "allocation";
+  if ((activeTab === "coins" || activeTab === "allocation") && lastRefreshed){
     refreshedEl.hidden = false;
     refreshedEl.textContent = "Last refreshed " + new Date(lastRefreshed).toLocaleString("en-US",
       { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
@@ -377,7 +377,259 @@ function renderMoonshot(){
   }).join("") : `<div class="empty">${moonshot.length ? "No coins match these filters." : "Loading top 125…"}</div>`;
 }
 
-function render(){ renderHero(); renderCoins(); renderATH(); renderMoonshot(); }
+/* ---------- allocation ---------- */
+/* Block colors match each coin's logo brand color where possible.
+   When two top-10 brand colors would look similar (e.g. several blues
+   or greens), the later coin's shade is shifted in hue/lightness until
+   it is clearly distinct, staying in the same color family.
+   Everything past the top 10 is grey, matching "Other". */
+const ALLOC_BRAND_COLORS = {
+  BTC:"#f7931a", ETH:"#7c8db5", SOL:"#9945ff", LINK:"#2a5ada",
+  ZEC:"#f4b728", PEPE:"#3d8130", PUMP:"#2dd4bf", SPX:"#d4af37",
+  TAO:"#5b2ee5", KAS:"#49c1b6", RNDR:"#e42535", RENDER:"#e42535",
+  INJ:"#0082fa", ONDO:"#1f7a72", WIF:"#e8a2bf", NEAR:"#00c853",
+  FET:"#1d4ed8", ANYONE:"#8b5cf6", USELESS:"#a3e635", APU:"#ec4899",
+  NPC:"#f59e0b", MOG:"#3b82f6",
+  XRP:"#25a4e9", ADA:"#0033ad", DOGE:"#c2a633", BNB:"#f0b90b",
+  USDT:"#26a17b", USDC:"#2775ca", AVAX:"#e84142", DOT:"#e6007a",
+  POL:"#8247e5", MATIC:"#8247e5", LTC:"#345d9d", UNI:"#ff007a",
+  ATOM:"#4b4f6e", XLM:"#14b6e7", TRX:"#e60012", SHIB:"#ffa409",
+  TON:"#0098ea", SUI:"#4da2ff", APT:"#5b6472", ARB:"#28a0f0",
+  OP:"#ff0420", FIL:"#0090ff", HBAR:"#8a8d8f", ICP:"#f15a24",
+  ETC:"#328332", BCH:"#8dc351", AAVE:"#b6509e", MKR:"#1aab9b",
+  GRT:"#6747ed", SAND:"#04adef", MANA:"#ff2d55", AXS:"#0055d5",
+  THETA:"#2ab8e6", ALGO:"#6b7280", VET:"#15bdff", XTZ:"#2c7df7",
+  FLOW:"#00c853", CHZ:"#cd0124", CRV:"#d9a400", SNX:"#00a8cc",
+  COMP:"#00b386", ENJ:"#624dbf", BAT:"#ff5000", ZIL:"#2aa198",
+  DYDX:"#6966ff", ENS:"#5298ff", LDO:"#00a3ff", IMX:"#17b5cb",
+  APE:"#0054f9", GALA:"#8b5cf6", JUP:"#c7f284", PYTH:"#e6daaa",
+  SEI:"#9e1b32", TIA:"#7b2ff7", STX:"#5546ff",
+  WLD:"#4b5563", AR:"#6b7280", RUNE:"#33ff99",
+  KAVA:"#ff564f", ROSE:"#0092f6", CELO:"#35d07f", ONE:"#00aee9"
+};
+const ALLOC_FALLBACK_COLORS = ["#f7931a","#3b82f6","#22c55e","#ef4444","#ec4899",
+  "#a855f7","#eab308","#06b6d4","#b45309","#84cc16"];
+const ALLOC_OTHER_COLOR = "#6b7a70";
+
+function hexToRgb(hex){
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex([r,g,b]){
+  return "#" + [r,g,b].map(v =>
+    Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+}
+function rgbToHsl([r,g,b]){
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b), d = max - min;
+  let h = 0;
+  if (d){
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  const l = (max + min) / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return [h, s, l];
+}
+function hslToRgb([h,s,l]){
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const seg = [[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h / 60) % 6];
+  return seg.map(v => (v + m) * 255);
+}
+function colorDistance(a, b){
+  const [r1,g1,b1] = hexToRgb(a), [r2,g2,b2] = hexToRgb(b);
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
+}
+/* Brand color, shade-shifted only as much as needed to stay clearly
+   distinct (RGB distance >= 70) from colors already taken. */
+function distinctShade(brand, taken){
+  if (!taken.length) return brand;
+  const [h,s,l] = rgbToHsl(hexToRgb(brand));
+  const shifts = [[0,0],[0,.16],[0,-.16],[0,.30],[0,-.28],[24,.10],[-24,-.10],
+    [24,-.14],[-24,.14],[48,0],[-48,0],[48,.16],[-48,-.16],[80,0],[-80,0],
+    [120,0],[-120,0],[180,0]];
+  const candidates = shifts.map(([dh, dl]) => rgbToHex(hslToRgb([
+    (h + dh + 360) % 360,
+    s < 0.25 ? s : Math.max(s, 0.45), /* keep saturated brand colors vivid */
+    Math.max(0.20, Math.min(0.74, l + dl))
+  ])));
+  const minDist = c => Math.min(...taken.map(t => colorDistance(c, t)));
+  return candidates.find(c => minDist(c) >= 70) ||
+    candidates.reduce((best,c) => minDist(c) > minDist(best) ? c : best);
+}
+function assignAllocColors(rows){
+  const top = rows.filter(r => r.value > 0).slice(0, 10);
+  const taken = [];
+  top.forEach((r, i) => {
+    const brand = ALLOC_BRAND_COLORS[r.h.symbol.toUpperCase()] ||
+      ALLOC_FALLBACK_COLORS[i % ALLOC_FALLBACK_COLORS.length];
+    r.color = distinctShade(brand, taken);
+    taken.push(r.color);
+  });
+  rows.forEach(r => { if (!r.color) r.color = ALLOC_OTHER_COLOR; });
+}
+function fmtAllocPct(p){
+  if (!isFinite(p) || p <= 0) return "0%";
+  if (p < 0.01) return "<0.01%";
+  return (p >= 10 ? p.toFixed(1) : p.toFixed(2)) + "%";
+}
+
+/* Squarified treemap layout (Bruls et al.): recursively packs rows along
+   the shorter side of the remaining rectangle, keeping block aspect
+   ratios as close to square as possible. Input items carry `value`;
+   returns the same items with x/y/w/h in pixels. Areas are exactly
+   proportional to value and together fill the width x height box. */
+function treemapWorst(areas, side){
+  const sum = areas.reduce((s,a) => s + a, 0);
+  return Math.max((side * side * Math.max(...areas)) / (sum * sum),
+                  (sum * sum) / (side * side * Math.min(...areas)));
+}
+function layoutTreemap(items, width, height){
+  const total = items.reduce((s,r) => s + r.value, 0);
+  const scale = (width * height) / total;
+  const queue = items.map(r => ({ ...r, area: r.value * scale }));
+  const placed = [];
+  let x = 0, y = 0, w = width, h = height;
+  while (queue.length){
+    const side = Math.min(w, h);
+    const row = [queue.shift()];
+    while (queue.length &&
+           treemapWorst(row.map(r => r.area), side) >=
+           treemapWorst([...row, queue[0]].map(r => r.area), side)){
+      row.push(queue.shift());
+    }
+    const rowArea = row.reduce((s,r) => s + r.area, 0);
+    if (w >= h){
+      /* Vertical strip on the left, blocks stacked top to bottom. */
+      const stripW = rowArea / h;
+      let cy = y;
+      row.forEach(r => {
+        const bh = r.area / stripW;
+        placed.push({ ...r, x, y: cy, w: stripW, h: bh });
+        cy += bh;
+      });
+      x += stripW; w -= stripW;
+    } else {
+      /* Horizontal strip on top, blocks left to right. */
+      const stripH = rowArea / w;
+      let cx = x;
+      row.forEach(r => {
+        const bw = r.area / stripH;
+        placed.push({ ...r, x: cx, y, w: bw, h: stripH });
+        cx += bw;
+      });
+      y += stripH; h -= stripH;
+    }
+  }
+  return placed;
+}
+function allocTextColor(hex){
+  const n = parseInt(hex.slice(1), 16);
+  const [r,g,b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.32 ? "#10150f" : "#ffffff";
+}
+
+function renderAllocation(){
+  const chart = $("alloc-chart"), list = $("alloc-list");
+  $("alloc-count").textContent = holdings.length ? `${holdings.length} coins` : "";
+  if (!holdings.length){
+    chart.innerHTML = "";
+    list.innerHTML = `<div class="empty">No holdings yet.<br>Add coins on the Holdings tab to see your allocation.</div>`;
+    return;
+  }
+  const rows = holdings.map(h => ({ h, m: market[h.id],
+      value: market[h.id] ? h.amount * market[h.id].current_price : 0 }))
+    .sort((a,b) => b.value - a.value);
+  const total = rows.reduce((s,r) => s + r.value, 0);
+  if (!total){
+    chart.innerHTML = "";
+    list.innerHTML = `<div class="empty">Waiting for prices…</div>`;
+    return;
+  }
+  rows.forEach(r => { r.pct = (r.value / total) * 100; });
+  assignAllocColors(rows);
+
+  /* Treemap: top 10 coins, with the rest combined as grey "Other".
+     Names and percents sit inside the blocks, so no legend is needed. */
+  const positiveRows = rows.filter(r => r.value > 0);
+  const chartRows = positiveRows.slice(0, 10)
+    .map(r => ({ label: r.h.symbol, pct: r.pct, color: r.color, value: r.value }));
+  const otherRows = positiveRows.slice(10);
+  if (otherRows.length){
+    const otherValue = otherRows.reduce((s,r) => s + r.value, 0);
+    chartRows.push({ label: "Other", pct: (otherValue / total) * 100,
+      color: ALLOC_OTHER_COLOR, value: otherValue });
+  }
+  const chartW = Math.max(260, Math.min(612, window.innerWidth - 28));
+  const chartH = 260;
+  const blocks = layoutTreemap(chartRows, chartW, chartH).map(r => {
+    const gap = 1.5; /* inset each block for a 3px gutter between blocks */
+    const bw = Math.max(0, r.w - gap * 2), bh = Math.max(0, r.h - gap * 2);
+    /* Always show symbol + percent, sized as large as the block
+       allows: floors of 10px/9px, aggressive area scaling, and
+       stacked vs same-line layout chosen per block, whichever
+       fits the bigger text. Hard width/height caps keep labels
+       inside the block (CSS ellipsis is the last resort). Only a
+       block under 24px wide is too narrow for any label. */
+    const pctText = fmtAllocPct(r.pct);
+    const showLabel = bw >= 24;
+    const areaCap = Math.sqrt(bw * bh) / 4.2;
+    const stackedCap = Math.min(20, areaCap,
+      (bw - 4) / Math.max(1, r.label.length * 0.60), (bh - 3) / 1.9);
+    const inlineCap = Math.min(20, areaCap * 1.15,
+      (bw - 6) / ((r.label.length + pctText.length + 1) * 0.60), bh - 3);
+    const inline = inlineCap > stackedCap + 0.5;
+    const hardCap = inline
+      ? Math.min((bw - 4) / ((r.label.length + pctText.length + 1) * 0.60), bh - 2)
+      : Math.min((bw - 4) / Math.max(1, r.label.length * 0.60), (bh - 2) / 1.9);
+    const symSize = Math.min(Math.max(10, inline ? inlineCap : stackedCap),
+      Math.max(hardCap, 7));
+    const pctWidthCap = (bw - 4) / Math.max(1, pctText.length * 0.60);
+    const pctSize = Math.min(Math.max(9, Math.min(14, symSize * (inline ? 0.9 : 0.85))),
+      Math.max(pctWidthCap, 7));
+    return `<div class="alloc-block" title="${esc(r.label)} ${pctText}"
+      style="left:${(r.x + gap).toFixed(1)}px;top:${(r.y + gap).toFixed(1)}px;
+             width:${bw.toFixed(1)}px;height:${bh.toFixed(1)}px;
+             background:${r.color};color:${allocTextColor(r.color)};
+             ${inline ? "flex-direction:row;gap:4px;" : ""}
+             border-radius:${Math.min(8, bw / 3, bh / 3).toFixed(1)}px">
+      ${showLabel ? `<span class="alloc-block-sym" style="font-size:${symSize.toFixed(1)}px">${esc(r.label)}</span>
+      <span class="alloc-block-pct mono" style="font-size:${pctSize.toFixed(1)}px">${pctText}</span>` : ""}
+    </div>`;
+  }).join("");
+  chart.innerHTML = `<div class="alloc-treemap" role="img"
+    aria-label="Portfolio allocation treemap, top 10 coins plus other"
+    style="height:${chartH}px">${blocks}</div>`;
+
+  list.innerHTML = rows.map(({h, m, value, pct, color}) => `<div class="row">
+    <div class="row-main" style="cursor:default">
+      ${logoHTML(m, h.symbol)}
+      <div class="row-mid">
+        <div class="row-name"><span class="alloc-dot" style="background:${color}"></span>${esc(h.symbol)}${nameHTML(h, m)}</div>
+        <div class="row-sub mono">${fmtAmt(h.amount)} ${esc(h.symbol)}</div>
+      </div>
+      <div class="row-right">
+        <div class="row-value mono">${fmtUSD(value)}</div>
+        <div class="alloc-pct mono">${fmtAllocPct(pct)}</div>
+      </div>
+    </div>
+    <div class="alloc-bar"><div class="alloc-bar-fill" style="width:${Math.max(pct, 0.5).toFixed(2)}%;background:${color}"></div></div>
+  </div>`).join("");
+}
+
+function render(){ renderHero(); renderCoins(); renderATH(); renderMoonshot(); renderAllocation(); }
+
+let allocResizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(allocResizeTimer);
+  allocResizeTimer = setTimeout(() => { if (activeTab === "allocation") renderAllocation(); }, 150);
+});
 
 /* ---------- tabs ---------- */
 document.querySelectorAll(".tab").forEach(tab =>
@@ -519,6 +771,7 @@ $("filter-reset").addEventListener("click", () => {
 
 /* ---------- refresh wiring ---------- */
 $("btn-refresh").addEventListener("click", refreshHoldings);
+$("btn-alloc-refresh").addEventListener("click", refreshHoldings);
 $("btn-moon-refresh").addEventListener("click", refreshMoonshot);
 setInterval(() => { if (!document.hidden){ refreshHoldings(); refreshMoonshot(); } }, 120000);
 

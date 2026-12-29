@@ -65,6 +65,7 @@ input{font-family:inherit}
 .row-mid{flex:1;min-width:0}
 .row-name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row-sub{color:var(--muted);font-size:12px;margin-top:1px}
+.row-changes{color:var(--muted);font-size:11px;margin-top:1px;white-space:nowrap}
 .row-right{text-align:right;flex:none}
 .row-value{font-weight:700;font-size:16px}
 .row-price{color:var(--muted);font-size:12px;margin-top:1px}

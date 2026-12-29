@@ -70,7 +70,7 @@ async function refreshHoldings(){
   if (!holdings.length){ market = {}; render(); return; }
   const ids = holdings.map(h => h.id).join(",");
   try {
-    const rows = await fetchJSON(`${API}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(ids)}&price_change_percentage=24h,7d&sparkline=true`);
+    const rows = await fetchJSON(`${API}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(ids)}&price_change_percentage=24h,7d,30d&sparkline=true`);
     market = Object.fromEntries(rows.map(r => [r.id, r]));
     localStorage.setItem(LS_CACHE_HOLDINGS, JSON.stringify({ ts:Date.now(), rows }));
     stale = false;
@@ -184,9 +184,8 @@ function renderCoins(){
         ${logoHTML(m, h.symbol)}
         <div class="row-mid">
           <div class="row-name">${esc(h.symbol)} <span class="muted" style="font-weight:400">${esc(h.name || "")}</span></div>
-          <div class="row-sub mono">${fmtAmt(h.amount)} ${esc(h.symbol)} ·
-            <span class="${pctClass(m?.price_change_percentage_24h)}">${fmtPct(m?.price_change_percentage_24h)} 24h</span> ·
-            <span class="${pctClass(m?.price_change_percentage_7d_in_currency)}">${fmtPct(m?.price_change_percentage_7d_in_currency)} 7d</span></div>
+          <div class="row-sub mono">${fmtAmt(h.amount)} ${esc(h.symbol)}</div>
+          <div class="row-changes mono"><span class="${pctClass(m?.price_change_percentage_24h)}">${fmtPct(m?.price_change_percentage_24h)} 24h</span> · <span class="${pctClass(m?.price_change_percentage_7d_in_currency)}">${fmtPct(m?.price_change_percentage_7d_in_currency)} 7d</span> · <span class="${pctClass(m?.price_change_percentage_30d_in_currency)}">${fmtPct(m?.price_change_percentage_30d_in_currency)} 30d</span></div>
         </div>
         <div class="row-right">
           <div class="row-value mono">${fmtUSD(value)}</div>

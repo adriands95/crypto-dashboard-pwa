@@ -6,6 +6,14 @@ An installable Progressive Web App for tracking a crypto portfolio: live prices,
 
 Built with vanilla HTML, CSS, and JavaScript — no framework, no build step. Market data comes from the public [CoinGecko API](https://www.coingecko.com/en/api).
 
+## Screenshots
+
+I took these with a small demo portfolio so the layout is easy to see without showing anyone's real holdings.
+
+| Holdings | At ATH | Moonshot Radar |
+|---|---|---|
+| ![Holdings tab](screenshots/holdings.png) | ![At ATH tab](screenshots/at-ath.png) | ![Moonshot Radar tab](screenshots/moonshot-radar.png) |
+
 ## Features
 
 - **Holdings tab** — live portfolio total with 24h change, per-coin price, 24h/7d change, 7-day sparkline, and holding value. Tap a coin to add to your position (with a live preview of the new total), edit the amount, or remove it. Add new coins by symbol. Pull down from the top to refresh prices.

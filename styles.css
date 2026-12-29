@@ -67,8 +67,8 @@ input{font-family:inherit}
 .row-sub{color:var(--muted);font-size:12px;margin-top:1px}
 .row-changes{color:var(--muted);font-size:11px;margin-top:1px;white-space:nowrap}
 .row-right{text-align:right;flex:none}
-.row-value{font-weight:700;font-size:16px}
-.row-price{color:var(--muted);font-size:12px;margin-top:1px}
+.row-value{font-weight:800;font-size:20px;line-height:1.15;white-space:nowrap}
+.row-price{color:var(--muted);font-size:11px;font-weight:400;opacity:.75;margin-top:1px;white-space:nowrap}
 .pos{color:var(--green)} .neg{color:var(--red)}
 .spark{display:block;margin-top:2px}
 .badge{display:inline-block;background:rgba(46,230,107,.15);color:var(--green);font-size:10px;
@@ -120,7 +120,7 @@ input{font-family:inherit}
 .sheet-actions{display:flex;gap:10px;margin-top:20px}
 .sheet-actions .pill-btn{flex:1;padding:13px}
 .empty{color:var(--muted);text-align:center;padding:34px 10px;font-size:14px}
-@media (max-width:380px){ .tab{font-size:13px} #hero-value{font-size:34px} }
+@media (max-width:380px){ .tab{font-size:13px} #hero-value{font-size:34px} .row-value{font-size:18px} }
 
 /* Import/export */
 #data-tools{display:flex;gap:10px;margin-top:16px}

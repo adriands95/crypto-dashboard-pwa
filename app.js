@@ -49,6 +49,7 @@ const fmtUSD = n => n == null || !isFinite(n) ? "—" :
     minimumFractionDigits: Math.abs(n) >= 100 ? 0 : 2, maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2});
 function fmtPrice(n){
   if (n == null || !isFinite(n)) return "—";
+  if (n >= 1000) return "$" + n.toLocaleString("en-US",{maximumFractionDigits:0});
   if (n >= 1) return "$" + n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   if (n >= 0.01) return "$" + n.toFixed(4);
   return "$" + n.toPrecision(3);

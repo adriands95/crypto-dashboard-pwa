@@ -73,11 +73,12 @@ async function refreshHoldings(){
   try {
     const rows = await fetchJSON(`${API}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(ids)}&price_change_percentage=24h,7d,30d&sparkline=true`);
     market = Object.fromEntries(rows.map(r => [r.id, r]));
+    syncNames(rows);
     localStorage.setItem(LS_CACHE_HOLDINGS, JSON.stringify({ ts:Date.now(), rows }));
     stale = false;
   } catch(e){
     const cache = loadJSON(LS_CACHE_HOLDINGS, null);
-    if (cache && cache.rows) market = Object.fromEntries(cache.rows.map(r => [r.id, r]));
+    if (cache && cache.rows){ market = Object.fromEntries(cache.rows.map(r => [r.id, r])); syncNames(cache.rows); }
     stale = true;
   }
   render();
@@ -98,7 +99,7 @@ async function refreshMoonshot(){
 
 function loadFromCache(){
   const h = loadJSON(LS_CACHE_HOLDINGS, null);
-  if (h && h.rows) market = Object.fromEntries(h.rows.map(r => [r.id, r]));
+  if (h && h.rows){ market = Object.fromEntries(h.rows.map(r => [r.id, r])); syncNames(h.rows); }
   const m = loadJSON(LS_CACHE_MOONSHOT, null);
   if (m && m.rows) moonshot = m.rows;
 }
@@ -120,6 +121,30 @@ function totals(){
 
 /* ---------- rendering ---------- */
 const $ = id => document.getElementById(id);
+
+/* Full coin name for the grey text beside the bold ticker. Prefer the
+   CoinGecko market row's name (always the real name, e.g. "Bitcoin");
+   older stored holdings may have name === symbol, which would duplicate
+   the ticker, so fall back to the symbol only internally and render
+   nothing grey rather than repeating the ticker. */
+function coinName(h, m){
+  const name = (m && m.name) || h.name || h.symbol;
+  return name && name.toUpperCase() !== h.symbol.toUpperCase() ? name : "";
+}
+function nameHTML(h, m){
+  const name = coinName(h, m);
+  return name ? ` <span class="muted" style="font-weight:400">${esc(name)}</span>` : "";
+}
+/* Persist real names from market rows so stored holdings stop carrying
+   name === symbol (from known-symbol import/add). */
+function syncNames(rows){
+  let changed = false;
+  for (const r of rows){
+    const h = holdings.find(x => x.id === r.id);
+    if (h && r.name && h.name !== r.name){ h.name = r.name; changed = true; }
+  }
+  if (changed) saveHoldings();
+}
 
 function logoHTML(row, symbol){
   if (row && row.image) return `<img class="logo" src="${esc(row.image)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;logo-fallback&quot;>${esc(symbol.slice(0,3))}</div>'">`;
@@ -184,7 +209,7 @@ function renderCoins(){
       <div class="row-main" data-expand="${esc(h.id)}">
         ${logoHTML(m, h.symbol)}
         <div class="row-mid">
-          <div class="row-name">${esc(h.symbol)} <span class="muted" style="font-weight:400">${esc(h.name || "")}</span></div>
+          <div class="row-name">${esc(h.symbol)}${nameHTML(h, m)}</div>
           <div class="row-sub mono">${fmtAmt(h.amount)} ${esc(h.symbol)}</div>
           <div class="row-changes mono"><span class="${pctClass(m?.price_change_percentage_24h)}">${fmtPct(m?.price_change_percentage_24h)} 24h</span> · <span class="${pctClass(m?.price_change_percentage_7d_in_currency)}">${fmtPct(m?.price_change_percentage_7d_in_currency)} 7d</span> · <span class="${pctClass(m?.price_change_percentage_30d_in_currency)}">${fmtPct(m?.price_change_percentage_30d_in_currency)} 30d</span></div>
         </div>
@@ -277,7 +302,7 @@ function renderATH(){
     <div class="row-main" style="cursor:default">
       ${logoHTML(m, h.symbol)}
       <div class="row-mid">
-        <div class="row-name">${esc(h.symbol)}${h.athHidden ? '<span class="badge hidden-badge">HIDDEN</span>' : ""}</div>
+        <div class="row-name">${esc(h.symbol)}${nameHTML(h, m)}${h.athHidden ? '<span class="badge hidden-badge">HIDDEN</span>' : ""}</div>
         <div class="row-sub mono">ATH ${fmtPrice(m?.ath)} · now ${fmtPrice(m?.current_price)}</div>
       </div>
       <div class="row-right">

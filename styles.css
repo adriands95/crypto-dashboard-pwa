@@ -70,6 +70,7 @@ input{font-family:inherit}
   display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--green);font-size:11px}
 .row-mid{flex:1;min-width:0;overflow:hidden}
 .row-name{font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coin-full-name{margin-left:7px;font-weight:400}
 .row-sub{color:var(--muted);font-size:11px;line-height:1.25;margin-top:1px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row-changes{color:var(--muted);font-size:10px;line-height:1.25;margin-top:1px;

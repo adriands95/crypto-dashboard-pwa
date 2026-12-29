@@ -34,7 +34,8 @@ let market = {};                                 // id -> market row (holdings)
 let moonshot = [];                               // top-125 rows
 let activeTab = "coins";
 let expandedId = null;
-let lastRefreshed = null; // ms epoch of last successful holdings refresh (or cache ts)
+let lastRefreshed = null;
+let rateLimitedUntil = 0; // epoch ms; auto-refresh pauses until then after a 429
 const moonFilters = { sort:"xath", dir:"desc", hideOwned:false, hideStables:true, minMcap:0, query:"" };
 
 function loadJSON(key, fallback){
@@ -77,6 +78,7 @@ async function refreshHoldings(){
     lastRefreshed = Date.now();
     localStorage.setItem(LS_CACHE_HOLDINGS, JSON.stringify({ ts:lastRefreshed, rows }));
   } catch(e){
+    if (e.message === "rate-limited") rateLimitedUntil = Date.now() + 60000;
     const cache = loadJSON(LS_CACHE_HOLDINGS, null);
     if (cache && cache.rows){ market = Object.fromEntries(cache.rows.map(r => [r.id, r])); syncNames(cache.rows); }
     if (cache && cache.ts) lastRefreshed = cache.ts;
@@ -89,6 +91,7 @@ async function refreshMoonshot(){
     moonshot = await fetchJSON(`${API}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=125&page=1&price_change_percentage=24h,7d,30d`);
     localStorage.setItem(LS_CACHE_MOONSHOT, JSON.stringify({ ts:Date.now(), rows:moonshot }));
   } catch(e){
+    if (e.message === "rate-limited") rateLimitedUntil = Date.now() + 60000;
     const cache = loadJSON(LS_CACHE_MOONSHOT, null);
     if (cache && cache.rows) moonshot = cache.rows;
   }
@@ -134,7 +137,7 @@ function coinName(h, m){
 }
 function nameHTML(h, m){
   const name = coinName(h, m);
-  return name ? ` <span class="muted" style="font-weight:400">${esc(name)}</span>` : "";
+  return name ? `<span class="muted coin-full-name">${esc(name)}</span>` : "";
 }
 /* Persist real names from market rows so stored holdings stop carrying
    name === symbol (from known-symbol import/add). */
@@ -782,7 +785,12 @@ $("filter-reset").addEventListener("click", () => {
 });
 
 /* ---------- refresh wiring ---------- */
-setInterval(() => { if (!document.hidden){ refreshHoldings(); refreshMoonshot(); } }, 120000);
+/* Auto-refresh every 15s while visible: one API call per cycle (active tab
+   only) = 4/min, under CoinGecko keyless ~5/min. Pauses 60s after a 429. */
+setInterval(() => {
+  if (document.hidden || Date.now() < rateLimitedUntil) return;
+  refreshActiveTab();
+}, 15000);
 
 async function refreshActiveTab(){
   if (activeTab === "moonshot") await refreshMoonshot();

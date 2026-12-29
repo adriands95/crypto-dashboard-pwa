@@ -27,7 +27,7 @@ I took these with a small demo portfolio so the layout is easy to see without sh
 
 ## How it works
 
-- Prices refresh every 2 minutes while the app is open (CoinGecko `/coins/markets`, batched requests), with graceful fallback to cached data on rate limits.
+- Prices auto-refresh every 15 seconds while the app is open — one batched CoinGecko `/coins/markets` call per cycle for the active tab, staying under the free keyless rate limit — with a 60-second backoff and cached-data fallback on rate limits.
 - Holdings persist in `localStorage`; first load starts empty and prompts to add coins or import a JSON list like `[{"symbol":"BTC","amount":1}]`.
 - Service worker caches only the app shell; API responses are cached separately by the app so stale prices are always labeled.
 

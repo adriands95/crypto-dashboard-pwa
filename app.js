@@ -168,8 +168,11 @@ function renderHero(){
   const t = totals();
   const heroValue = $("hero-value"), heroSub = $("hero-sub"), banner = $("ath-banner");
   const refreshedEl = $("last-refreshed");
-  $("hero-logo").hidden = activeTab !== "coins" && activeTab !== "allocation";
-  if ((activeTab === "coins" || activeTab === "allocation") && lastRefreshed){
+  /* Allocation hero matches the other tabs: muted label + big value,
+     but no logo, ATH banner, day change, or last-refreshed line. */
+  $("hero").hidden = false;
+  $("hero-logo").hidden = activeTab !== "coins";
+  if (activeTab === "coins" && lastRefreshed){
     refreshedEl.hidden = false;
     refreshedEl.textContent = "Last refreshed " + new Date(lastRefreshed).toLocaleString("en-US",
       { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
@@ -183,6 +186,12 @@ function renderHero(){
   } else if (activeTab === "moonshot"){
     $("hero-label").textContent = "Moonshot Radar";
     heroValue.textContent = "Top 125";
+    heroValue.classList.remove("ath-mode");
+    heroSub.textContent = "";
+    banner.hidden = true;
+  } else if (activeTab === "allocation"){
+    $("hero-label").textContent = "Allocation";
+    heroValue.textContent = holdings.length ? fmtUSD(t.value) : "—";
     heroValue.classList.remove("ath-mode");
     heroSub.textContent = "";
     banner.hidden = true;
@@ -536,10 +545,10 @@ function allocTextColor(hex){
 }
 
 function renderAllocation(){
-  const chart = $("alloc-chart"), list = $("alloc-list");
-  $("alloc-count").textContent = holdings.length ? `${holdings.length} coins` : "";
+  const chart = $("alloc-chart"), list = $("alloc-list"), count = $("alloc-count");
   if (!holdings.length){
     chart.innerHTML = "";
+    count.hidden = true;
     list.innerHTML = `<div class="empty">No holdings yet.<br>Add coins on the Holdings tab to see your allocation.</div>`;
     return;
   }
@@ -549,9 +558,12 @@ function renderAllocation(){
   const total = rows.reduce((s,r) => s + r.value, 0);
   if (!total){
     chart.innerHTML = "";
+    count.hidden = true;
     list.innerHTML = `<div class="empty">Waiting for prices…</div>`;
     return;
   }
+  count.hidden = false;
+  count.textContent = `${holdings.length} coins`;
   rows.forEach(r => { r.pct = (r.value / total) * 100; });
   assignAllocColors(rows);
 
@@ -770,9 +782,6 @@ $("filter-reset").addEventListener("click", () => {
 });
 
 /* ---------- refresh wiring ---------- */
-$("btn-refresh").addEventListener("click", refreshHoldings);
-$("btn-alloc-refresh").addEventListener("click", refreshHoldings);
-$("btn-moon-refresh").addEventListener("click", refreshMoonshot);
 setInterval(() => { if (!document.hidden){ refreshHoldings(); refreshMoonshot(); } }, 120000);
 
 async function refreshActiveTab(){

@@ -1,6 +1,6 @@
 # Crypto Dashboard PWA
 
-An installable Progressive Web App for tracking a crypto portfolio: live prices, portfolio value at each coin's all-time high, and a "Moonshot Radar" ranking the top 125 coins by upside to their ATH.
+An installable Progressive Web App for tracking a crypto portfolio: live prices, portfolio value at each coin's all-time high, an allocation treemap, and a "Moonshot Radar" ranking the top 125 coins by upside to their ATH.
 
 **Live demo:** [adrian-crypto.vercel.app](https://adrian-crypto.vercel.app) — starts empty; add your own coins or import a holdings JSON (stored only on your device).
 
@@ -10,14 +10,17 @@ Built with vanilla HTML, CSS, and JavaScript — no framework, no build step. Ma
 
 I took these with a small demo portfolio so the layout is easy to see without showing anyone's real holdings.
 
-| Holdings | At ATH | Moonshot Radar |
-|---|---|---|
-| ![Holdings tab](screenshots/holdings.png) | ![At ATH tab](screenshots/at-ath.png) | ![Moonshot Radar tab](screenshots/moonshot-radar.png) |
+| Holdings | At ATH |
+|---|---|
+| ![Holdings tab](screenshots/holdings.png) | ![At ATH tab](screenshots/at-ath.png) |
+| **Allocation** | **Moonshot Radar** |
+| ![Allocation tab](screenshots/allocation.png) | ![Moonshot Radar tab](screenshots/moonshot-radar.png) |
 
 ## Features
 
 - **Holdings tab** — live portfolio total with 24h change, per-coin price, 24h/7d change, 7-day sparkline, and holding value. Tap a coin to add to your position (with a live preview of the new total), edit the amount, or remove it. Add new coins by symbol. Pull down from the top to refresh prices.
 - **At ATH tab** — what the portfolio would be worth if every coin returned to its all-time high, with per-coin hide/show toggles so speculative coins can be excluded from the total.
+- **Allocation tab** — portfolio breakdown as a treemap (top 10 coins plus "Other", brand-colored blocks with name and percent inside), with per-coin value, amount, and percentage rows below.
 - **Moonshot Radar** — top 125 coins by market cap, sortable by X-to-ATH, volume, 24h/7d/30d change, and % below ATH, with filters for minimum market cap, hiding owned coins, and hiding stablecoins/wrapped tokens. Search and filters live behind compact icon buttons so coins are visible immediately.
 - **Installable PWA** — web app manifest + service worker; installs to the iOS/Android home screen, opens full-screen, and caches the app shell plus last-known prices for instant/offline opening.
 - **Privacy by design** — holdings are stored only in the browser's `localStorage` on the user's device. Nothing is hardcoded, sent to a server, or shared. Import/export holdings as JSON for backup or moving devices.

@@ -1,0 +1,34 @@
+# Crypto Dashboard PWA
+
+An installable Progressive Web App for tracking a crypto portfolio: live prices, portfolio value at each coin's all-time high, and a "Moonshot Radar" ranking the top 125 coins by upside to their ATH.
+
+Built with vanilla HTML, CSS, and JavaScript — no framework, no build step. Market data comes from the public [CoinGecko API](https://www.coingecko.com/en/api).
+
+## Features
+
+- **Coins tab** — live portfolio total with 24h change, per-coin price, 24h/7d change, 7-day sparkline, and holding value. Tap a coin to add to your position (with a live preview of the new total), edit the amount, or remove it. Add new coins by symbol search.
+- **At ATH tab** — what the portfolio would be worth if every coin returned to its all-time high, with per-coin hide/show toggles so speculative coins can be excluded from the total.
+- **Moonshot Radar** — top 125 coins by market cap, sortable by X-to-ATH, volume, 24h/7d/30d change, and % below ATH, with filters for minimum market cap, hiding owned coins, and hiding stablecoins/wrapped tokens. Search and filters live behind compact icon buttons so coins are visible immediately.
+- **Installable PWA** — web app manifest + service worker; installs to the iOS/Android home screen, opens full-screen, and caches the app shell plus last-known prices for instant/offline opening.
+- **Privacy by design** — holdings are stored only in the browser's `localStorage` on the user's device. Nothing is hardcoded, sent to a server, or shared. Import/export holdings as JSON for backup or moving devices.
+
+## How it works
+
+- Prices refresh every 2 minutes while the app is open (CoinGecko `/coins/markets`, batched requests), with graceful fallback to cached data on rate limits.
+- Holdings persist in `localStorage`; first load starts empty and prompts to add coins or import a JSON list like `[{"symbol":"BTC","amount":0.6}]`.
+- Service worker caches only the app shell; API responses are cached separately by the app so stale prices are always labeled.
+
+## Run it
+
+Any static host works (Netlify, Cloudflare Pages, GitHub Pages):
+
+```bash
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+To install on iPhone: open the hosted URL in Safari → Share → **Add to Home Screen**.
+
+## Skills demonstrated
+
+Progressive Web Apps (manifest, service worker, offline caching) • REST API integration • Responsive mobile-first UI • Client-side state management with localStorage • Data visualization (sparklines, sortable market tables)

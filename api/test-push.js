@@ -14,8 +14,8 @@ module.exports = async (req, res) => {
     for (const sub of state.subscriptions) {
       try {
         await webpush.sendNotification(sub.subscription, JSON.stringify({
-          title: "Peakfolio alerts are on",
-          body: "Test notification — price alerts will land here.",
+          title: "$BTC is up 8.1% in 24h",
+          body: "",
           url: "/",
           tag: "peakfolio-test",
         }), { TTL: 3600, urgency: "high" });

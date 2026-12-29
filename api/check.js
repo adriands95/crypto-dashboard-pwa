@@ -61,14 +61,14 @@ module.exports = async (req, res) => {
         if (p1h != null && Math.abs(p1h) >= 5) {
           const key = `${sub.key}:${coin.symbol}:1h:${p1h >= 0 ? "up" : "down"}`;
           if (shouldAlert(state.sent, key, p1h, 6 * 3600e3, 5, now)) {
-            lines.push(`${coin.symbol} ${fmtPct(p1h)} in 1h · ${fmtPrice(row.current_price)}`);
+            lines.push(`$${coin.symbol} is ${p1h >= 0 ? "up" : "down"} ${fmtPct(p1h).replace("+","").replace("-","")} in 1h · ${fmtPrice(row.current_price)}`);
             state.sent[key] = { at: now, pct: p1h };
           }
         }
         if (p24 != null && Math.abs(p24) >= threshold24h(coin.symbol)) {
           const key = `${sub.key}:${coin.symbol}:24h:${p24 >= 0 ? "up" : "down"}`;
           if (shouldAlert(state.sent, key, p24, 12 * 3600e3, 10, now)) {
-            lines.push(`${coin.symbol} ${fmtPct(p24)} in 24h · ${fmtPrice(row.current_price)}`);
+            lines.push(`$${coin.symbol} is ${p24 >= 0 ? "up" : "down"} ${fmtPct(p24).replace("+","").replace("-","")} in 24h · ${fmtPrice(row.current_price)}`);
             state.sent[key] = { at: now, pct: p24 };
           }
         }
@@ -80,14 +80,14 @@ module.exports = async (req, res) => {
           !(state.sent[top24Key] && now - state.sent[top24Key].at <= 12 * 3600e3)) {
         const key = `${sub.key}:${topMover.symbol}:top:${topMover.p24 >= 0 ? "up" : "down"}`;
         if (shouldAlert(state.sent, key, topMover.p24, 12 * 3600e3, 10, now)) {
-          lines.push(`Top mover: ${topMover.symbol} ${fmtPct(topMover.p24)} in 24h · ${fmtPrice(topMover.price)}`);
+          lines.push(`$${topMover.symbol} is ${topMover.p24 >= 0 ? "up" : "down"} ${fmtPct(topMover.p24).replace("+","").replace("-","")} in 24h · ${fmtPrice(topMover.price)}`);
           state.sent[key] = { at: now, pct: topMover.p24 };
         }
       }
       if (!lines.length) continue;
       const payload = JSON.stringify({
-        title: lines.length === 1 ? "Peakfolio price alert" : `Peakfolio: ${lines.length} price alerts`,
-        body: lines.slice(0, 4).join("\n"),
+        title: lines[0],
+        body: lines.slice(1, 4).join("\n"),
         url: "/",
         tag: "peakfolio-price-alert",
       });

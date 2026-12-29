@@ -162,7 +162,7 @@ function sparkline(row){
   const coords = sample.map((p, i) =>
     `${(i/(sample.length-1))*64},${18 - ((p-min)/range)*16}`).join(" ");
   const up = sample[sample.length-1] >= sample[0];
-  return `<svg class="spark" width="64" height="20" viewBox="0 0 64 20"><polyline fill="none" stroke="${up ? "#2ee66b" : "#ff5c5c"}" stroke-width="1.6" points="${coords}"/></svg>`;
+  return `<svg class="spark" width="54" height="15" viewBox="0 0 64 20"><polyline fill="none" stroke="${up ? "#2ee66b" : "#ff5c5c"}" stroke-width="1.6" points="${coords}"/></svg>`;
 }
 
 function renderHero(){

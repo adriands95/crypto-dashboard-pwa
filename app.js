@@ -170,7 +170,7 @@ function renderCoins(){
   $("coins-count").textContent = holdings.length ? `${holdings.length} coins` : "";
   const list = $("coin-list");
   if (!holdings.length){
-    list.innerHTML = `<div class="empty">No coins yet.<br>Tap <strong>+ Add coin</strong> to add one by symbol,<br>or <strong>Import holdings</strong> below to paste your list.</div>`;
+    list.innerHTML = `<div class="empty">No holdings yet.<br>Tap <strong>+ Add coin</strong> to add one by symbol,<br>or <strong>Import holdings</strong> below to paste your list.</div>`;
     return;
   }
   const sorted = [...holdings].sort((a,b) =>
@@ -260,7 +260,7 @@ function renderATH(){
   const list = $("ath-list");
   if (!holdings.length){
     $("ath-summary").textContent = "";
-    list.innerHTML = `<div class="empty">Add coins on the Coins tab to see your portfolio at all-time highs.</div>`;
+    list.innerHTML = `<div class="empty">Add coins on the Holdings tab to see your portfolio at all-time highs.</div>`;
     return;
   }
   const rows = holdings.map(h => ({ h, m: market[h.id],
@@ -364,35 +364,25 @@ $("btn-add-coin").addEventListener("click", () => {
   box.hidden = !box.hidden;
   if (!box.hidden) $("add-symbol").focus();
 });
-let searchTimer = null;
-$("add-symbol").addEventListener("input", e => {
-  clearTimeout(searchTimer);
-  const q = e.target.value.trim();
-  if (q.length < 2){ $("add-results").innerHTML = ""; return; }
-  searchTimer = setTimeout(async () => {
-    try {
-      const data = await fetchJSON(`${API}/search?query=${encodeURIComponent(q)}`);
-      const coins = (data.coins || []).slice(0, 8);
-      $("add-results").innerHTML = coins.map(c => `<div class="row" data-add-id="${esc(c.id)}"
-          data-add-symbol="${esc(c.symbol.toUpperCase())}" data-add-name="${esc(c.name)}">
-        <div class="row-main">${logoHTML({image:c.large || c.thumb}, c.symbol.toUpperCase())}
-        <div class="row-mid"><div class="row-name">${esc(c.symbol.toUpperCase())}</div>
-        <div class="row-sub">${esc(c.name)}${c.market_cap_rank ? " · rank " + c.market_cap_rank : ""}</div></div>
-        <span class="pill-btn" style="padding:6px 14px">Add</span></div></div>`).join("") ||
-        `<div class="empty">No matches.</div>`;
-      $("add-results").querySelectorAll("[data-add-id]").forEach(el =>
-        el.addEventListener("click", () => addCoin(el.dataset.addId, el.dataset.addSymbol, el.dataset.addName)));
-    } catch(err){
-      $("add-results").innerHTML = `<div class="empty">Search unavailable (rate limit?). Try again in a minute.</div>`;
-    }
-  }, 350);
+$("add-coin-box").addEventListener("submit", async e => {
+  e.preventDefault();
+  const symbol = $("add-symbol").value.trim();
+  const status = $("add-status");
+  if (!symbol) return;
+  status.textContent = "Adding…";
+  try {
+    const resolved = await resolveSymbol(symbol);
+    addCoin(resolved.id, resolved.symbol, resolved.name);
+  } catch(err){
+    status.textContent = "Could not find that symbol. Check it and try again.";
+  }
 });
 
 function addCoin(id, symbol, name){
   if (holdings.some(h => h.id === id)){ expandedId = id; }
   else { holdings.push({ id, symbol, name, amount: 0, athHidden: false }); expandedId = id; }
   saveHoldings();
-  $("add-coin-box").hidden = true; $("add-symbol").value = ""; $("add-results").innerHTML = "";
+  $("add-coin-box").hidden = true; $("add-symbol").value = ""; $("add-status").textContent = "";
   refreshHoldings();
 }
 
@@ -413,7 +403,7 @@ $("import-confirm").addEventListener("click", async () => {
   const status = $("import-status");
   let parsed;
   try { parsed = JSON.parse($("import-text").value); }
-  catch(e){ status.textContent = "That is not valid JSON. Expected a list like [{\"symbol\":\"BTC\",\"amount\":0.6}]."; return; }
+  catch(e){ status.textContent = "That is not valid JSON. Expected a list like [{\"symbol\":\"BTC\",\"amount\":1}]."; return; }
   if (!Array.isArray(parsed)){ status.textContent = "Expected a JSON list of {symbol, amount} objects."; return; }
   status.textContent = "Importing…";
   const imported = [], failed = [];
@@ -499,6 +489,94 @@ $("filter-reset").addEventListener("click", () => {
 $("btn-refresh").addEventListener("click", refreshHoldings);
 $("btn-moon-refresh").addEventListener("click", refreshMoonshot);
 setInterval(() => { if (!document.hidden){ refreshHoldings(); refreshMoonshot(); } }, 120000);
+
+async function refreshActiveTab(){
+  if (activeTab === "moonshot") await refreshMoonshot();
+  else await refreshHoldings();
+}
+
+/* ---------- pull to refresh ---------- */
+(function setupPullToRefresh(){
+  const ptr = $("ptr"), icon = $("ptr-icon"), text = $("ptr-text");
+  const THRESHOLD = 64, MAX_PULL = 96;
+  let startX = null, startY = null, pull = 0, engaged = false, refreshing = false;
+  let suppressClickUntil = 0;
+
+  function setIndicator(distance, state){
+    ptr.style.setProperty("--ptr-y", `${distance}px`);
+    ptr.style.opacity = distance > 0 ? Math.min(1, distance / 28) : 0;
+    ptr.setAttribute("aria-hidden", distance > 0 ? "false" : "true");
+    if (state === "refreshing"){
+      icon.textContent = "⟳";
+      icon.style.transform = "";
+      text.textContent = "Refreshing…";
+    } else if (distance >= THRESHOLD){
+      icon.textContent = "↓";
+      icon.style.transform = "rotate(180deg)";
+      text.textContent = "Release to refresh";
+    } else {
+      icon.textContent = "↓";
+      icon.style.transform = `rotate(${Math.min(180, (distance / THRESHOLD) * 180)}deg)`;
+      text.textContent = "Pull to refresh";
+    }
+  }
+  function reset(){
+    startX = startY = null; pull = 0; engaged = false;
+    ptr.classList.remove("dragging", "refreshing");
+    setIndicator(0);
+  }
+  async function triggerRefresh(){
+    refreshing = true;
+    ptr.classList.remove("dragging");
+    ptr.classList.add("refreshing");
+    setIndicator(56, "refreshing");
+    try { await refreshActiveTab(); }
+    finally {
+      refreshing = false;
+      reset();
+    }
+  }
+
+  document.addEventListener("touchstart", e => {
+    if (refreshing || e.touches.length !== 1 || window.scrollY > 0) return;
+    if (!$("filter-sheet-backdrop").hidden) return;
+    if (e.target.closest("input, textarea, select, [contenteditable], #filter-sheet-backdrop")) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    pull = 0; engaged = false;
+  }, { passive:true });
+
+  document.addEventListener("touchmove", e => {
+    if (startY === null || refreshing || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    if (!engaged){
+      if (dy <= 0) return;                    // upward scroll: leave it alone
+      if (Math.abs(dx) > dy){ startX = startY = null; return; } // horizontal gesture
+      if (dy < 10 || window.scrollY > 0) return;
+      engaged = true;
+      ptr.classList.add("dragging");
+    }
+    if (dy <= 0){ pull = 0; setIndicator(0); return; }
+    e.preventDefault();                       // stop iOS rubber-banding while pulling
+    pull = Math.min(MAX_PULL, dy * 0.55);    // resistance, like native PTR
+    setIndicator(pull);
+  }, { passive:false });
+
+  function endTouch(){
+    if (startY === null) return;
+    const shouldRefresh = engaged && pull >= THRESHOLD;
+    if (engaged) suppressClickUntil = Date.now() + 400; // don't expand a row / tap a button on release
+    startX = startY = null;
+    if (shouldRefresh) triggerRefresh();
+    else reset();
+  }
+  document.addEventListener("touchend", endTouch, { passive:true });
+  document.addEventListener("touchcancel", () => { if (!refreshing) reset(); }, { passive:true });
+  document.addEventListener("click", e => {
+    if (Date.now() < suppressClickUntil){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
+})();
 
 /* ---------- boot ---------- */
 loadFromCache();

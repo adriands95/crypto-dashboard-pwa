@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="ptr" aria-live="polite" aria-hidden="true"><span id="ptr-icon">↓</span><span id="ptr-text">Pull to refresh</span></div>
 <header id="hero">
   <div id="hero-label">Portfolio</div>
   <div id="hero-value" class="mono">—</div>
@@ -27,7 +28,7 @@
 </header>
 
 <nav id="tabbar" role="tablist">
-  <button class="tab active" data-tab="coins" role="tab">Coins</button>
+  <button class="tab active" data-tab="coins" role="tab">Holdings</button>
   <button class="tab" data-tab="ath" role="tab">At ATH</button>
   <button class="tab" data-tab="moonshot" role="tab">Moonshot Radar</button>
 </nav>
@@ -35,23 +36,25 @@
 <main>
   <section id="panel-coins" class="panel active">
     <div class="toolbar">
+      <h2 class="section-title">Holdings</h2>
       <span id="coins-count" class="muted"></span>
       <span class="spacer"></span>
       <button id="btn-refresh" class="icon-btn" aria-label="Refresh prices" title="Refresh">⟳</button>
       <button id="btn-add-coin" class="pill-btn">+ Add coin</button>
     </div>
-    <div id="add-coin-box" hidden>
-      <input id="add-symbol" type="text" placeholder="Symbol or name (e.g. XRP)" autocomplete="off" autocapitalize="characters">
-      <div id="add-results"></div>
-    </div>
+    <form id="add-coin-box" hidden>
+      <input id="add-symbol" type="text" placeholder="Symbol (e.g. XRP)" aria-label="Coin symbol" autocomplete="off" autocapitalize="characters">
+      <button id="add-coin-submit" class="pill-btn" type="submit">Add</button>
+      <div id="add-status" class="muted" aria-live="polite"></div>
+    </form>
     <div id="coin-list"></div>
     <div id="data-tools">
       <button id="btn-import" class="pill-btn ghost">Import holdings</button>
       <button id="btn-export" class="pill-btn ghost">Export holdings</button>
     </div>
     <div id="import-box" hidden>
-      <p class="muted">Paste a JSON list like <span class="mono">[{"symbol":"BTC","amount":0.6}]</span>. It is saved only on this device.</p>
-      <textarea id="import-text" rows="5" placeholder='[{"symbol":"BTC","amount":0.6}]'></textarea>
+      <p class="muted">Paste a JSON list like <span class="mono">[{"symbol":"BTC","amount":1}]</span>. It is saved only on this device.</p>
+      <textarea id="import-text" rows="5" placeholder='[{"symbol":"BTC","amount":1}]'></textarea>
       <div class="sheet-actions">
         <button id="import-cancel" class="pill-btn ghost">Cancel</button>
         <button id="import-confirm" class="pill-btn">Import</button>

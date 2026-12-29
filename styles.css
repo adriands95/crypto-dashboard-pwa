@@ -4,7 +4,7 @@
   --radius:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);overscroll-behavior-y:contain;
   font-family:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 28px)}
 .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -12,6 +12,17 @@ body{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px)
 .spacer{flex:1}
 button{font-family:inherit;cursor:pointer}
 input{font-family:inherit}
+
+/* Pull to refresh */
+#ptr{--ptr-y:0px;position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top) + 10px);
+  display:flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid var(--border);
+  border-radius:999px;background:rgba(18,26,20,.96);color:var(--muted);font-size:13px;font-weight:700;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;
+  transform:translate(-50%,calc(-160% + var(--ptr-y)));transition:transform .25s ease,opacity .2s ease}
+#ptr.dragging{transition:none}
+#ptr-icon{display:inline-block;color:var(--green);font-size:16px;line-height:1}
+#ptr.refreshing #ptr-icon{animation:ptr-spin .8s linear infinite}
+@keyframes ptr-spin{to{transform:rotate(360deg)}}
 
 /* Hero */
 #hero{text-align:left;padding:6px 2px 14px}
@@ -34,6 +45,7 @@ input{font-family:inherit}
 .panel{display:none}
 .panel.active{display:block}
 .toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.section-title{font-size:20px;line-height:1.2;margin:0;font-weight:800}
 .icon-btn{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);
   background:var(--surface);color:var(--text);font-size:17px;line-height:1;flex:none}
 .icon-btn.has-filters{border-color:var(--green);color:var(--green)}
@@ -73,12 +85,14 @@ input{font-family:inherit}
 .remove-btn{margin-top:14px;background:transparent;border:1px solid rgba(255,92,92,.5);
   color:var(--red);border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px}
 
-/* Add coin / search */
+/* Add coin / Moonshot search */
 #add-coin-box,#moon-search-box{display:flex;gap:8px;margin-bottom:10px}
-#add-coin-box{flex-direction:column}
+#add-coin-box{flex-wrap:wrap}
+#add-coin-box[hidden]{display:none}
+#add-status{flex-basis:100%}
+#add-status:empty{display:none}
 #add-symbol,#moon-search{flex:1;min-width:0;background:var(--surface);border:1px solid var(--border);
   border-radius:999px;color:var(--text);padding:11px 16px;font-size:16px}
-#add-results .row{cursor:pointer}
 
 /* Moonshot rows */
 .moon-price{color:var(--green);font-weight:700;font-size:17px}

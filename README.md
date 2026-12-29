@@ -2,6 +2,8 @@
 
 An installable Progressive Web App for tracking a crypto portfolio: live prices, portfolio value at each coin's all-time high, and a "Moonshot Radar" ranking the top 125 coins by upside to their ATH.
 
+**Live demo:** [adrian-crypto.vercel.app](https://adrian-crypto.vercel.app) — starts empty; add your own coins or import a holdings JSON (stored only on your device).
+
 Built with vanilla HTML, CSS, and JavaScript — no framework, no build step. Market data comes from the public [CoinGecko API](https://www.coingecko.com/en/api).
 
 ## Features

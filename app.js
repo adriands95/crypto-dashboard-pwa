@@ -129,7 +129,9 @@ const $ = id => document.getElementById(id);
    nothing grey rather than repeating the ticker. */
 function coinName(h, m){
   const name = (m && m.name) || h.name || h.symbol;
-  return name && name.toUpperCase() !== h.symbol.toUpperCase() ? name : "";
+  /* Suppress only an exact duplicate of the ticker (stored name === symbol).
+     Title-case names like "Pepe"/"Ondo" differ from PEPE/ONDO and should show. */
+  return name && name !== h.symbol ? name : "";
 }
 function nameHTML(h, m){
   const name = coinName(h, m);

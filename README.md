@@ -18,7 +18,7 @@ I took these with a small demo portfolio so the layout is easy to see without sh
 
 ## Features
 
-- **Holdings tab** — live portfolio total with 24h change, per-coin price, 24h/7d change, 7-day sparkline, and holding value. Tap a coin to add to your position (with a live preview of the new total), edit the amount, or remove it. Add new coins by symbol. Pull down from the top to refresh prices.
+- **Holdings tab** — live portfolio total with 24h change, per-coin price, 24h/7d change, 7-day sparkline, and holding value. Tap any coin (Holdings, At ATH, Allocation, or Moonshot Radar) for a detail page: price, 24H/7D/30D chart, market cap, rank, volume, circulating/total/max supply, FDV, ATH/ATL with dates, and — for coins you hold — Add/Sell with a live preview of the new position, or remove the coin. Add new coins by symbol. Pull down from the top to refresh prices.
 - **At ATH tab** — what the portfolio would be worth if every coin returned to its all-time high, with per-coin hide/show toggles so speculative coins can be excluded from the total.
 - **Allocation tab** — portfolio breakdown as a treemap (top 10 coins plus "Other", brand-colored blocks with name and percent inside), with per-coin value, amount, and percentage rows below.
 - **Moonshot Radar** — top 125 coins by market cap, sortable by X-to-ATH, volume, 24h/7d/30d change, and % below ATH, with filters for minimum market cap, hiding owned coins, and hiding stablecoins/wrapped tokens. Search and filters live behind compact icon buttons so coins are visible immediately.

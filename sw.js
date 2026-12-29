@@ -1,7 +1,7 @@
 "use strict";
 /* App-shell cache for offline/instant open. API responses are NOT cached here —
    the app keeps its own last-good price cache in localStorage. */
-const CACHE = "crypto-pwa-v48";
+const CACHE = "crypto-pwa-v49";
 const SHELL = [
   ".", "index.html", "styles.css", "app.js", "manifest.webmanifest", "logo.png",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg"
@@ -32,5 +32,33 @@ self.addEventListener("fetch", event => {
       }
       return res;
     }).catch(() => caches.match(event.request))
+  );
+});
+
+/* Price-alert push notifications */
+self.addEventListener("push", event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch(e) {
+    data = { title: "Peakfolio", body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(self.registration.showNotification(data.title || "Peakfolio", {
+    body: data.body || "",
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png",
+    tag: data.tag || "peakfolio-price-alert",
+    data: { url: data.url || "/" }
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clients => {
+      for (const client of clients) {
+        if ("focus" in client) return client.focus();
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });

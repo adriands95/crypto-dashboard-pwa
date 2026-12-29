@@ -23,7 +23,8 @@ I took these with a small demo portfolio so the layout is easy to see without sh
 - **Allocation tab** — portfolio breakdown as a treemap (top 10 coins plus "Other", brand-colored blocks with name and percent inside), with per-coin value, amount, and percentage rows below.
 - **Moonshot Radar** — top 125 coins by market cap, sortable by X-to-ATH, volume, 24h/7d/30d change, and % below ATH, with filters for minimum market cap, hiding owned coins, and hiding stablecoins/wrapped tokens. Search and filters live behind compact icon buttons so coins are visible immediately.
 - **Installable PWA** — web app manifest + service worker; installs to the iOS/Android home screen, opens full-screen, and caches the app shell plus last-known prices for instant/offline opening.
-- **Privacy by design** — holdings are stored only in the browser's `localStorage` on the user's device. Nothing is hardcoded, sent to a server, or shared. Import/export holdings as JSON for backup or moving devices.
+- **Price-alert push notifications** — optional web push (home-screen app on iOS 16.4+): a Vercel Schedule checks prices every 15 minutes and notifies on big moves (1h ±5%; 24h ±7% BTC/ETH/SOL, ±10% majors, ±15% memes, plus top-mover callouts), with dedupe so the same move doesn't repeat. Only coin symbols are sent to the server for alerts — never amounts.
+- **Privacy by design** — holdings amounts are stored only in the browser's `localStorage` on the user's device. Nothing is hardcoded or shared. Import/export holdings as JSON for backup or moving devices.
 
 ## How it works
 
@@ -45,3 +46,12 @@ To install on iPhone: open the hosted URL in Safari → Share → **Add to Home 
 ## Skills demonstrated
 
 Progressive Web Apps (manifest, service worker, offline caching) • REST API integration • Responsive mobile-first UI • Client-side state management with localStorage • Data visualization (sparklines, sortable market tables)
+
+## Push alerts setup (Vercel)
+
+The static app runs anywhere; push alerts need the serverless routes in `api/` on Vercel:
+
+1. Create a **private Blob store** (project → Storage → Create → Blob → Private) and connect it to the project. This provisions the store env vars the SDK uses.
+2. Set env vars: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (generate with `npx web-push generate-vapid-keys`; the public key must match the one in `app.js`), and `CRON_SECRET` (any long random string).
+3. Deploy. `vercel.json` registers a Schedule hitting `/api/check` every 15 minutes.
+4. Open the installed home-screen app and tap **Enable price alerts**.

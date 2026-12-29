@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Crypto Dashboard</title>
+<title>Peakfolio</title>
 <meta name="theme-color" content="#0a0f0c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Crypto">
+<meta name="apple-mobile-web-app-title" content="Peakfolio">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -56,6 +56,10 @@
     <div id="data-tools">
       <button id="btn-import" class="pill-btn ghost">Import holdings</button>
       <button id="btn-export" class="pill-btn ghost">Export holdings</button>
+    </div>
+    <div id="alerts-tools">
+      <button id="btn-alerts" class="pill-btn ghost">Enable price alerts</button>
+      <div id="alerts-status" class="muted" aria-live="polite"></div>
     </div>
     <div id="import-box" hidden>
       <p class="muted">Paste a JSON list like <span class="mono">[{"symbol":"BTC","amount":1}]</span>. It is saved only on this device.</p>

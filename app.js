@@ -52,7 +52,7 @@ function loadJSON(key, fallback){
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
   catch(e){ return fallback; }
 }
-function saveHoldings(){ localStorage.setItem(LS_HOLDINGS, JSON.stringify(holdings)); }
+function saveHoldings(){ localStorage.setItem(LS_HOLDINGS, JSON.stringify(holdings)); syncPushCoins(); }
 
 /* ---------- formatting ---------- */
 const fmtUSD = n => n == null || !isFinite(n) ? "—" :
@@ -1199,11 +1199,102 @@ async function refreshActiveTab(){
   }, true);
 })();
 
+
+/* ---------- price-alert push notifications ----------
+   Only coin symbols/ids are sent to the server — never amounts. */
+const VAPID_PUBLIC_KEY = "BBRI7PXy2i9HFHpZ5dx4mmefjmEma_vZgtvCxsHOawXNFktUaLjYgjFPAYQZV92C2QC1ffKlFbZV5GKX-zFHKRI";
+let pushSyncTimer = null;
+
+function urlBase64ToUint8Array(base64String){
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+function pushSupported(){
+  return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+}
+function setAlertsUI(state, msg){
+  const btn = $("btn-alerts"), status = $("alerts-status");
+  if (!btn) return;
+  btn.classList.toggle("alerts-on", state === "on");
+  btn.textContent = state === "on" ? "Price alerts on — tap to turn off"
+    : state === "denied" ? "Price alerts blocked in Settings"
+    : state === "unsupported" ? "Price alerts need the home-screen app"
+    : "Enable price alerts";
+  btn.disabled = state === "denied" || state === "unsupported" || state === "busy";
+  if (status) status.textContent = msg || "";
+}
+async function currentPushSubscription(){
+  if (!pushSupported()) return null;
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+async function postSubscription(sub){
+  const coins = holdings.map(h => ({ symbol: h.symbol, id: h.id }));
+  const res = await fetch("/api/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ subscription: sub.toJSON(), coins })
+  });
+  if (!res.ok) throw new Error("subscribe failed (" + res.status + ")");
+}
+function syncPushCoins(){
+  clearTimeout(pushSyncTimer);
+  pushSyncTimer = setTimeout(async () => {
+    try {
+      const sub = await currentPushSubscription();
+      if (sub && Notification.permission === "granted") await postSubscription(sub);
+    } catch(e){ /* offline / not set up yet: next change retries */ }
+  }, 800);
+}
+async function refreshAlertsUI(){
+  if (!pushSupported()) return setAlertsUI("unsupported");
+  if (Notification.permission === "denied") return setAlertsUI("denied");
+  try {
+    const sub = await currentPushSubscription();
+    setAlertsUI(sub && Notification.permission === "granted" ? "on" : "off");
+  } catch(e){ setAlertsUI("off"); }
+}
+async function toggleAlerts(){
+  if (!pushSupported()) return setAlertsUI("unsupported",
+    "Open Peakfolio from your home screen to enable alerts.");
+  setAlertsUI("busy", "");
+  try {
+    const existing = await currentPushSubscription();
+    if (existing && Notification.permission === "granted"){
+      await fetch("/api/subscribe", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: existing.endpoint })
+      }).catch(() => {});
+      await existing.unsubscribe();
+      return setAlertsUI("off", "Price alerts off.");
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") return setAlertsUI(
+      permission === "denied" ? "denied" : "off",
+      permission === "denied" ? "Allow notifications for Peakfolio in iPhone Settings." : "");
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+    await postSubscription(sub);
+    setAlertsUI("on", "Alerts on for " + holdings.length + " coins. Big 1h/24h moves will notify you.");
+  } catch(e){
+    setAlertsUI("off", "Couldn't enable alerts — try again in a minute.");
+  }
+}
+if ($("btn-alerts")) $("btn-alerts").addEventListener("click", toggleAlerts);
+
 /* ---------- boot ---------- */
 loadFromCache();
 render();               // instant paint from cache / empty state
 refreshHoldings();
 refreshMoonshot();
+refreshAlertsUI();
+syncPushCoins();
 
 if ("serviceWorker" in navigator){
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

@@ -152,6 +152,10 @@ input{font-family:inherit}
 /* Import/export */
 #data-tools{display:flex;gap:10px;margin-top:16px}
 #data-tools .pill-btn{flex:1}
+#alerts-tools{margin-top:10px}
+#alerts-tools .pill-btn{width:100%}
+#alerts-tools .pill-btn.alerts-on{color:var(--green);border-color:var(--green)}
+#alerts-status{margin-top:6px;text-align:center}
 #import-box{margin-top:12px;background:var(--surface);border:1px solid var(--border);
   border-radius:var(--radius);padding:14px}
 #import-text{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;

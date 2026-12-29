@@ -1,0 +1,1 @@
+{"$schema":"https://openapi.vercel.sh/vercel.json","schedules":{"peakfolio-price-check":{"path":"/api/check","requestMethod":"POST","schedule":"*/15 * * * *","timezone":"America/New_York"}}}

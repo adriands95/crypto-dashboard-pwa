@@ -1,9 +1,9 @@
 "use strict";
 /* App-shell cache for offline/instant open. API responses are NOT cached here —
    the app keeps its own last-good price cache in localStorage. */
-const CACHE = "crypto-pwa-v15";
+const CACHE = "crypto-pwa-v21";
 const SHELL = [
-  ".", "index.html", "styles.css", "app.js", "manifest.webmanifest",
+  ".", "index.html", "styles.css", "app.js", "manifest.webmanifest", "logo.png",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg"
 ];
 

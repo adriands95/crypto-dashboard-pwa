@@ -20,11 +20,16 @@
 <body>
 <div id="ptr" aria-live="polite" aria-hidden="true"><span id="ptr-icon">↓</span><span id="ptr-text">Pull to refresh</span></div>
 <header id="hero">
-  <div id="hero-label">Portfolio</div>
-  <div id="hero-value" class="mono">—</div>
-  <div id="hero-sub" class="mono"></div>
+  <div id="hero-top">
+    <div id="hero-text">
+      <div id="hero-label">Portfolio</div>
+      <div id="hero-value" class="mono">—</div>
+      <div id="hero-sub" class="mono"></div>
+    </div>
+    <img id="hero-logo" src="logo.png" alt="" aria-hidden="true">
+  </div>
   <div id="ath-banner" class="mono" hidden></div>
-  <div id="stale-note" hidden>Prices may be stale — showing last saved data.</div>
+  <div id="last-refreshed" hidden></div>
 </header>
 
 <nav id="tabbar" role="tablist">

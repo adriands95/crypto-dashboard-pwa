@@ -34,7 +34,7 @@ let market = {};                                 // id -> market row (holdings)
 let moonshot = [];                               // top-125 rows
 let activeTab = "coins";
 let expandedId = null;
-let stale = false;
+let lastRefreshed = null; // ms epoch of last successful holdings refresh (or cache ts)
 const moonFilters = { sort:"xath", dir:"desc", hideOwned:false, hideStables:true, minMcap:0, query:"" };
 
 function loadJSON(key, fallback){
@@ -74,12 +74,12 @@ async function refreshHoldings(){
     const rows = await fetchJSON(`${API}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(ids)}&price_change_percentage=24h,7d,30d&sparkline=true`);
     market = Object.fromEntries(rows.map(r => [r.id, r]));
     syncNames(rows);
-    localStorage.setItem(LS_CACHE_HOLDINGS, JSON.stringify({ ts:Date.now(), rows }));
-    stale = false;
+    lastRefreshed = Date.now();
+    localStorage.setItem(LS_CACHE_HOLDINGS, JSON.stringify({ ts:lastRefreshed, rows }));
   } catch(e){
     const cache = loadJSON(LS_CACHE_HOLDINGS, null);
     if (cache && cache.rows){ market = Object.fromEntries(cache.rows.map(r => [r.id, r])); syncNames(cache.rows); }
-    stale = true;
+    if (cache && cache.ts) lastRefreshed = cache.ts;
   }
   render();
 }
@@ -88,11 +88,9 @@ async function refreshMoonshot(){
   try {
     moonshot = await fetchJSON(`${API}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=125&page=1&price_change_percentage=24h,7d,30d`);
     localStorage.setItem(LS_CACHE_MOONSHOT, JSON.stringify({ ts:Date.now(), rows:moonshot }));
-    stale = false;
   } catch(e){
     const cache = loadJSON(LS_CACHE_MOONSHOT, null);
     if (cache && cache.rows) moonshot = cache.rows;
-    stale = true;
   }
   render();
 }
@@ -100,6 +98,7 @@ async function refreshMoonshot(){
 function loadFromCache(){
   const h = loadJSON(LS_CACHE_HOLDINGS, null);
   if (h && h.rows){ market = Object.fromEntries(h.rows.map(r => [r.id, r])); syncNames(h.rows); }
+  if (h && h.ts) lastRefreshed = h.ts;
   const m = loadJSON(LS_CACHE_MOONSHOT, null);
   if (m && m.rows) moonshot = m.rows;
 }
@@ -155,20 +154,26 @@ function logoHTML(row, symbol){
 
 function sparkline(row){
   const pts = row && row.sparkline_in_7d && row.sparkline_in_7d.price;
-  if (!pts || pts.length < 2) return "";
+  if (!pts || pts.length < 2) return `<svg class="spark" width="54" height="15" aria-hidden="true"></svg>`;
   const step = Math.max(1, Math.floor(pts.length / 32));
   const sample = pts.filter((_, i) => i % step === 0);
   const min = Math.min(...sample), max = Math.max(...sample), range = (max - min) || 1;
   const coords = sample.map((p, i) =>
     `${(i/(sample.length-1))*64},${18 - ((p-min)/range)*16}`).join(" ");
   const up = sample[sample.length-1] >= sample[0];
-  return `<svg class="spark" width="54" height="15" viewBox="0 0 64 20"><polyline fill="none" stroke="${up ? "#2ee66b" : "#ff5c5c"}" stroke-width="1.6" points="${coords}"/></svg>`;
+  return `<svg class="spark" width="54" height="15" viewBox="0 0 64 20" preserveAspectRatio="none"><polyline fill="none" stroke="${up ? "#2ee66b" : "#ff5c5c"}" stroke-width="1.6" points="${coords}"/></svg>`;
 }
 
 function renderHero(){
   const t = totals();
   const heroValue = $("hero-value"), heroSub = $("hero-sub"), banner = $("ath-banner");
-  $("stale-note").hidden = !stale;
+  const refreshedEl = $("last-refreshed");
+  $("hero-logo").hidden = activeTab !== "coins";
+  if (activeTab === "coins" && lastRefreshed){
+    refreshedEl.hidden = false;
+    refreshedEl.textContent = "Last refreshed " + new Date(lastRefreshed).toLocaleString("en-US",
+      { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+  } else refreshedEl.hidden = true;
   if (activeTab === "ath"){
     $("hero-label").textContent = "Portfolio at all-time highs";
     heroValue.textContent = holdings.length ? fmtUSD(t.athValue) : "—";
